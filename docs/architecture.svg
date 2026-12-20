@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1124 664" font-family="Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <title>home-solar-battery-manager: architecture (layers, modules, threads, requirements R1-R8)</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .box  { stroke-width: 1.5; }
+      .app  { fill: #ede9fe; stroke: #7c3aed; }
+      .mod  { fill: #dbeafe; stroke: #2563eb; }
+      .bus  { fill: #fef3c7; stroke: #d97706; }
+      .hal  { fill: #dcfce7; stroke: #16a34a; }
+      .plat { fill: #f1f5f9; stroke: #94a3b8; }
+      .thr  { fill: #ffe4e6; stroke: #e11d48; }
+      .name  { font-size: 16px; font-weight: 700; fill: #0f172a; }
+      .job   { font-size: 12.5px; fill: #334155; }
+      .layer { font-size: 12px; font-weight: 700; fill: #64748b; letter-spacing: 0.5px; }
+      .edge  { font-size: 11.5px; fill: #475569; }
+      .tag   { font-size: 11px; font-weight: 700; fill: #ffffff; }
+      .tagbg { fill: #0f172a; }
+      .line  { stroke: #475569; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+      .dash  { stroke: #475569; stroke-width: 1.6; fill: none; marker-end: url(#arrow); stroke-dasharray: 5 4; }
+      .both  { stroke: #475569; stroke-width: 1.6; fill: none; marker-end: url(#arrow); marker-start: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1124" height="664" fill="#ffffff"/>
+  <text x="24" y="38" font-size="22" font-weight="700" fill="#0f172a">home-solar-battery-manager · architecture</text>
+  <text x="24" y="62" font-size="13.5" fill="#475569">Layered + event-driven (publish–subscribe) · one program on one Linux board · R1–R8 = requirements in the README</text>
+
+  <!-- layer labels -->
+  <text class="layer" x="24" y="113">APP</text>
+  <text class="layer" x="24" y="241">MODULES</text>
+  <text class="layer" x="24" y="368">BUS</text>
+  <text class="layer" x="24" y="482">INTERFACES</text>
+  <text class="layer" x="24" y="584">PLATFORM</text>
+
+  <!-- APP -->
+  <rect class="box app" x="150" y="84" width="650" height="56" rx="10"/>
+  <text class="name" x="170" y="108">App  (composition root)</text>
+  <text class="job" x="170" y="128">creates every part and injects it · main() only runs the App</text>
+  <rect class="tagbg" x="748" y="92" width="40" height="18" rx="8"/><text class="tag" x="757" y="105">R8</text>
+
+  <path class="dash" d="M253,140 L253,186"/>
+  <path class="dash" d="M475,140 L475,186"/>
+  <path class="dash" d="M697,140 L697,186"/>
+  <text class="edge" x="261" y="168">creates + injects (dependency injection)</text>
+
+  <!-- MODULES -->
+  <rect class="box mod" x="150" y="188" width="206" height="100" rx="10"/>
+  <text class="name" x="164" y="212">MonitoringModule</text>
+  <text class="job" x="164" y="233">reads every meter,</text>
+  <text class="job" x="164" y="250">publishes value or error</text>
+  <rect class="tagbg" x="164" y="262" width="40" height="18" rx="8"/><text class="tag" x="174" y="275">R1</text>
+  <rect class="tagbg" x="210" y="262" width="40" height="18" rx="8"/><text class="tag" x="220" y="275">R4</text>
+
+  <rect class="box mod" x="372" y="188" width="206" height="100" rx="10"/>
+  <text class="name" x="386" y="212">EnergyController</text>
+  <text class="job" x="386" y="233">decides the setpoint every</text>
+  <text class="job" x="386" y="250">second: ±3 kW, 0 W if unsure</text>
+  <rect class="tagbg" x="386" y="262" width="40" height="18" rx="8"/><text class="tag" x="396" y="275">R2</text>
+  <rect class="tagbg" x="432" y="262" width="40" height="18" rx="8"/><text class="tag" x="442" y="275">R3</text>
+
+  <rect class="box mod" x="594" y="188" width="206" height="100" rx="10"/>
+  <text class="name" x="608" y="212">DatabaseModule</text>
+  <text class="job" x="608" y="233">stores every message,</text>
+  <text class="job" x="608" y="250">answers latest(topic)</text>
+  <rect class="tagbg" x="608" y="262" width="40" height="18" rx="8"/><text class="tag" x="618" y="275">R5</text>
+
+  <!-- modules <-> bus -->
+  <path class="line" d="M253,288 L253,334"/>
+  <text class="edge" x="261" y="316">publish</text>
+  <path class="both" d="M475,290 L475,334"/>
+  <text class="edge" x="483" y="316">subscribe + publish</text>
+  <path class="line" d="M697,334 L697,290"/>
+  <text class="edge" x="705" y="316">subscribe</text>
+
+  <!-- BUS -->
+  <rect class="box bus" x="150" y="336" width="650" height="66" rx="10"/>
+  <text class="name" x="170" y="361">MessageBus  +  Topics.h</text>
+  <text class="job" x="170" y="381">publish / subscribe by topic, like MQTT inside one program</text>
+  <text class="job" x="170" y="396" font-size="12">one failing listener never stops the others</text>
+  <rect class="tagbg" x="748" y="344" width="40" height="18" rx="8"/><text class="tag" x="757" y="357">R6</text>
+
+  <!-- uses: routed outside the bus -->
+  <path class="dash" d="M150,238 L134,238 L134,477 L148,477"/>
+  <text class="edge" x="128" y="358" text-anchor="middle" transform="rotate(-90 128 358)">reads</text>
+  <path class="dash" d="M800,238 L816,238 L816,477 L802,477"/>
+  <text class="edge" x="828" y="358" text-anchor="middle" transform="rotate(-90 828 358)">stores</text>
+
+  <!-- INTERFACES -->
+  <rect class="box hal" x="150" y="440" width="310" height="74" rx="10"/>
+  <text class="name" x="170" y="465">IMeter  (hardware interface)</text>
+  <text class="job" x="170" y="486">FakeMeter today · real meters later,</text>
+  <text class="job" x="170" y="503">no change above this line</text>
+  <rect class="tagbg" x="408" y="448" width="40" height="18" rx="8"/><text class="tag" x="417" y="461">R8</text>
+
+  <rect class="box hal" x="490" y="440" width="310" height="74" rx="10"/>
+  <text class="name" x="510" y="465">Database  (RAII)</text>
+  <text class="job" x="510" y="486">opens SQLite in the constructor,</text>
+  <text class="job" x="510" y="503">closes it in the destructor</text>
+  <rect class="tagbg" x="748" y="448" width="40" height="18" rx="8"/><text class="tag" x="757" y="461">R5</text>
+
+  <!-- PLATFORM -->
+  <path class="line" d="M305,514 L305,554"/>
+  <path class="line" d="M645,514 L645,554"/>
+  <rect class="box plat" x="150" y="556" width="310" height="48" rx="10"/>
+  <text class="name" x="170" y="585">Meters: solar · house · battery</text>
+  <rect class="box plat" x="490" y="556" width="310" height="48" rx="10"/>
+  <text class="name" x="510" y="585">Linux · SQLite file</text>
+
+  <!-- THREADS panel -->
+  <rect x="852" y="84" width="248" height="520" fill="#fff1f2" stroke="#fda4af" stroke-width="1.2" rx="12" stroke-dasharray="6 4"/>
+  <text class="layer" x="870" y="110" fill="#be123c">THREADS  (--live mode)</text>
+
+  <rect class="box thr" x="870" y="124" width="212" height="70" rx="10"/>
+  <text class="name" x="886" y="148">MeterReader</text>
+  <text class="job" x="886" y="167">reader thread: the only one</text>
+  <text class="job" x="886" y="183">that touches the slow meters</text>
+  <path class="line" d="M976,194 L976,232"/>
+  <text class="edge" x="984" y="217">push(reading)</text>
+
+  <rect class="box thr" x="870" y="234" width="212" height="70" rx="10"/>
+  <text class="name" x="886" y="258">ReadingQueue</text>
+  <text class="job" x="886" y="277">the only shared object</text>
+  <text class="job" x="886" y="293">std::mutex, swap-out takeAll()</text>
+  <path class="line" d="M976,304 L976,342"/>
+  <text class="edge" x="984" y="327">takeAll()</text>
+
+  <rect class="box thr" x="870" y="344" width="212" height="70" rx="10"/>
+  <text class="name" x="886" y="368">main thread</text>
+  <text class="job" x="886" y="387">owns the bus and all modules:</text>
+  <text class="job" x="886" y="403">zero locks in business logic</text>
+  <rect class="tagbg" x="1030" y="422" width="40" height="18" rx="8"/><text class="tag" x="1040" y="435">R7</text>
+
+  <text class="job" x="870" y="470">stop flag: std::atomic&lt;bool&gt;</text>
+  <text class="job" x="870" y="494">pattern: producer–consumer</text>
+  <text class="job" x="870" y="512">+ thread confinement</text>
+  <text class="job" x="870" y="536">RAII: the thread is joined</text>
+  <text class="job" x="870" y="554">in the destructor</text>
+  <text class="job" x="870" y="578">ThreadSanitizer: 0 reports</text>
+
+  <!-- legend -->
+  <rect x="150" y="630" width="14" height="14" class="app" stroke-width="1.5"/><text class="edge" x="170" y="642">app</text>
+  <rect x="215" y="630" width="14" height="14" class="mod" stroke-width="1.5"/><text class="edge" x="235" y="642">module</text>
+  <rect x="300" y="630" width="14" height="14" class="bus" stroke-width="1.5"/><text class="edge" x="320" y="642">bus</text>
+  <rect x="360" y="630" width="14" height="14" class="hal" stroke-width="1.5"/><text class="edge" x="380" y="642">interface / RAII wrapper</text>
+  <rect x="540" y="630" width="14" height="14" class="plat" stroke-width="1.5"/><text class="edge" x="560" y="642">platform</text>
+  <rect x="630" y="630" width="14" height="14" class="thr" stroke-width="1.5"/><text class="edge" x="650" y="642">threads</text>
+  <path class="dash" d="M730,637 L770,637"/><text class="edge" x="778" y="642">creates / uses</text>
+  <path class="line" d="M880,637 L920,637"/><text class="edge" x="928" y="642">data</text>
+  <rect class="tagbg" x="972" y="629" width="34" height="16" rx="8"/><text class="tag" x="979" y="641">R#</text><text class="edge" x="1012" y="642">requirement</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo2NjQyNTNiNS0wZGM4LTQ0YmItODc1OS1mNDUyNTRiOWU2ZmQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaPt+czaf7Pok7/+MVACcUG4AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDozNDUwZTAyYS0xMWRlLTQ0MTktYTY3Yy05ODMyOGM0ODM5MDBscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoZBCHIV9CPTRFUT7F0gRgUQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggguYfVixmJic1530YSVO2X1iQvfOCAm6K5d5XizTzH8GkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaBx/dd9D54CC3DG3qQ4R27cAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIP6XQEyKIi7dr8XMzjQ1i8/jgR8F2BeSdT3i1zXS7IRxZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSUiZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjY2NDI1M2I1LTBkYzgtNDRiYi04NzU5LWY0NTI1NGI5ZTZmZC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjk2NGNhNGIwLTcxMTQtNDY1NC04ZmZiLWI5NDAyYTc2ZTY3ZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCC5h9WLGYmJzXnfRhJU7ZfWJC984ICborl3leLNPMfwaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggXBrL760P2JTBM1KkMAEmtNMQ1OHiUnC/t4mBMClC9VGiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggcpA1R+QTM+CStlXZnpcBwIfnyGUoidnt9FZMYzZzR4B0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQARvba5QqGXtBnzgNhS07e/OsD/nDUyWfnejg3q3eBReX5wQBz5PBSLudXwuxJRd9Gb9Z3ty3dBqTtHcpob+e3I=</c2pa:manifest></metadata></svg>

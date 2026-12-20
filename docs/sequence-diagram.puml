@@ -1,0 +1,37 @@
+@startuml sequence-diagram
+' One second in home-solar-battery-manager (SD). Preview in VS Code: Alt + D
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam participantBackgroundColor #DBEAFE
+skinparam participantBorderColor #2563EB
+skinparam sequenceLifeLineBorderColor #94A3B8
+
+participant App
+participant MonitoringModule as MON
+participant "IMeter (x3)" as Meter
+participant MessageBus as Bus
+participant EnergyController as EC
+participant DatabaseModule as DB
+
+== 1. Read and publish (in --live the readings come from the ReadingQueue) ==
+App -> MON : onTimer()
+loop for each meter (pv, house, soc)
+  MON -> Meter : read()
+  alt meter OK
+    Meter --> MON : 4500
+    MON -> Bus : publish("measurement/pv", 4500)
+    Bus -> EC : remember pv
+  else meter broken
+    Meter --> MON : empty
+    MON -> Bus : publish("error/measurement/pv")
+    Bus -> EC : forget pv
+  end
+  Bus -> DB : store it
+end
+
+== 2. Decide and publish ==
+App -> EC : onTimer()
+EC -> EC : decideSetpointW(pv, house, soc)\n(missing value -> 0 W)
+EC -> Bus : publish("control/inverter_setpoint_w", W)
+Bus -> DB : store it
+@enduml

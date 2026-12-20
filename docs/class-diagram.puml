@@ -1,0 +1,74 @@
+@startuml class-diagram
+' home-solar-battery-manager classes (LLD). Preview in VS Code: Alt + D
+' Arrows = "knows / uses". The data flow (who sends what, when) is in sequence-diagram.puml.
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam classBackgroundColor #DBEAFE
+skinparam classBorderColor #2563EB
+skinparam noteBackgroundColor #FEF3C7
+skinparam noteBorderColor #D97706
+hide empty members
+
+class App <<composition root>> {
+  +App(dbPath)
+  +runDemoDay()
+  +runLive(seconds)
+}
+note right of App : creates and wires every other class here\n(main.cpp only runs App)
+
+interface IMeter <<HAL>> {
+  +name() : string
+  +read() : optional<double>
+}
+class FakeMeter {
+  +value : optional<double>
+}
+class MonitoringModule {
+  +MonitoringModule(meters, bus)
+  +onTimer()
+  +publish(meterName, value)
+}
+class MessageBus <<Observer>> {
+  +subscribe(prefix, handler)
+  +publish(topic, value)
+}
+class EnergyController {
+  +EnergyController(bus)
+  +onTimer()
+  +{static} decideSetpointW(pv, house, soc) : double
+}
+class DatabaseModule {
+  +DatabaseModule(bus, db)
+  +latest(topic) : optional<double>
+}
+class Database <<RAII>> {
+  +Database(path)
+  +~Database()
+  +insertReading(topic, value)
+  +latest(topic) : optional<double>
+  +count() : int
+}
+
+class MeterReader <<reader thread>> {
+  +MeterReader(meters, queue)
+  +~MeterReader()
+  -run()
+}
+class ReadingQueue <<mutex>> {
+  +push(reading)
+  +takeAll() : vector<Reading>
+}
+
+IMeter <|.. FakeMeter
+App ..> MeterReader : starts (--live)
+MeterReader --> IMeter : reads (--live)
+MeterReader --> ReadingQueue : pushes
+MonitoringModule --> "3" IMeter : reads
+MonitoringModule --> MessageBus : publishes
+EnergyController --> MessageBus : subscribes + publishes
+DatabaseModule --> MessageBus : subscribes
+DatabaseModule --> Database : stores
+
+note bottom of EnergyController : pv - house, max ±3000 W\nmissing data -> 0 W
+@enduml
