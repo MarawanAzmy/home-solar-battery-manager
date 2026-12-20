@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/MarawanAzmy/home-solar-battery-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/MarawanAzmy/home-solar-battery-manager/actions/workflows/ci.yml)
 
-**Architecture:** Layered · Event-driven (publish–subscribe bus) · Modular monolith · Hardware abstraction layer ([architecture and design patterns explained below](#design))\
+**Architecture:** Layered · Event-driven (publish–subscribe bus) · Modular monolith · Hardware abstraction layer (dependency inversion) ([architecture and design patterns explained below](#design))\
 **Patterns:** Dependency injection · Composition root · Observer · Producer–consumer · Thread confinement · RAII\
-**Stack:** C++17 · CMake · SQLite · `std::thread` · GitHub Actions CI · Fakes for hardware-free tests\
-**Engineering:** Requirements traced to code and tests · Decisions written down with their cost · Fault isolation · ThreadSanitizer-clean
+**Stack:** Modern C++17 · Multithreading (`std::thread`, `std::mutex`, `std::atomic`) · CMake · SQLite · GitHub Actions CI · Fakes for hardware-free tests\
+**Engineering:** Requirements traced to code and tests · 18 unit tests · Decisions written down with their cost · Fail-safe defaults · Fault isolation · ThreadSanitizer-clean
 
 A small C++17 controller for a home solar battery. Every second it reads three meters (solar, house, battery), decides how much power the battery should charge or discharge, and stores every reading, decision and error in SQLite. When data is missing or a meter fails, it does the safe thing: **0 W, never a guess.**
 
