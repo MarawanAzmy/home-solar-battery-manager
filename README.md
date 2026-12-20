@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/MarawanAzmy/home-solar-battery-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/MarawanAzmy/home-solar-battery-manager/actions/workflows/ci.yml)
 
-**Architecture:** Layered · Event-driven (publish–subscribe bus) · Modular monolith · Hardware abstraction layer\
+**Architecture:** Layered · Event-driven (publish–subscribe bus) · Modular monolith · Hardware abstraction layer ([architecture and design patterns explained below](#design))\
 **Patterns:** Dependency injection · Composition root · Observer · Producer–consumer · Thread confinement · RAII\
 **Stack:** C++17 · CMake · SQLite · `std::thread` · GitHub Actions CI · Fakes for hardware-free tests\
 **Engineering:** Requirements traced to code and tests · Decisions written down with their cost · Fault isolation · ThreadSanitizer-clean
